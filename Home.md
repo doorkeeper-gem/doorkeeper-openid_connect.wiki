@@ -7,7 +7,7 @@ For installation instructions and an overview of supported features, see the [RE
 ## Getting Started
 
 - [[Configuration]] — Configuring the initializer, scopes, claims, routes, nonces, and I18n
-- [[Migration‐from‐old‐versions]] — Upgrade instructions for breaking changes between versions
+- [[Migration from Old Versions]] — Upgrade instructions for breaking changes between versions
 
 ## Guides
 
