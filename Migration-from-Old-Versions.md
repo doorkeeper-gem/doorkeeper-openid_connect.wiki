@@ -1,4 +1,4 @@
-# Migration from old versions
+# Migration from Old Versions
 
 The intent of this document is to make migration of breaking changes as easy as possible. This page follows the same convention as the [core Doorkeeper gem](https://github.com/doorkeeper-gem/doorkeeper/wiki/Migration-from-old-versions).
 
