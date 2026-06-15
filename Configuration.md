@@ -374,10 +374,10 @@ current_customer`), and claims / userinfo / ID token generation follow from
 whatever it returns.
 
 The one piece that needs attention is the **discovery document**.
-[`DiscoveryController#provider_response`](app/controllers/doorkeeper/openid_connect/discovery_controller.rb)
+[`DiscoveryController#provider_response`](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/blob/master/app/controllers/doorkeeper/openid_connect/discovery_controller.rb)
 builds the published endpoints by calling named route helpers
 (`oauth_authorization_url`, `oauth_token_url`, …) directly. The
-[`discovery_url_options`](#configuration) setting (added in #126) lets you
+[`discovery_url_options`](#configuration) setting (added in [#126](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/issues/126)) lets you
 override the `host` / `protocol` / `port` of those URLs, but not *which* named
 helper is resolved — so under multiple mounts every namespace's discovery
 document would point at the same set of endpoints.
@@ -468,7 +468,7 @@ Then tweak the template as follows:
 
 ### Internationalization (I18n)
 
-We use Rails locale files for error messages and scope descriptions, see [config/locales/en.yml](config/locales/en.yml). You can override these by adding them to your own translations in `config/locale`.
+We use Rails locale files for error messages and scope descriptions, see [config/locales/en.yml](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/blob/master/config/locales/en.yml). You can override these by adding them to your own translations in `config/locale`.
 
 ### Dynamic Client Registration
 
