@@ -9,7 +9,7 @@ Scopes must be enabled in order to use them.  Scopes can be enabled in 2 places:
 2.  For all apps using Doorkeeper  
   
 ## Enable Scope for an Individual App  
-When authorizing the app (`POST /oauth/authorize`), add space separated scopes for each scope you would like included.  
+When authorizing the app (`GET /oauth/authorize`), add space separated scopes for each scope you would like included.  
 Ex: `openid profile email`  
 This is a more difficult way of enabling scopes and likely requires access to the database.  
   
