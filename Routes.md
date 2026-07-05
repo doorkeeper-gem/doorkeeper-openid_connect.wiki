@@ -20,6 +20,13 @@ GET   /.well-known/oauth-authorization-server
 GET   /.well-known/webfinger
 ```
 
+When [Dynamic Client Registration](Dynamic-Client-Registration) is enabled
+(`dynamic_client_registration true`), one additional route is mounted:
+
+```
+POST  /oauth/registration
+```
+
 With the exception of the hard-coded `/.well-known` paths (see [RFC 5785](https://tools.ietf.org/html/rfc5785)) you can customize routes in the same way as with Doorkeeper, please refer to [this page on their wiki](https://github.com/doorkeeper-gem/doorkeeper/wiki/Customizing-routes#version--05-1).
 
 ## Customizing the `jwks_uri` path in the discovery document
