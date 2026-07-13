@@ -57,38 +57,61 @@ After this, `.well-known/openid-configuration` returns `"jwks_uri": "https://exa
 
 If your app authenticates more than one kind of resource owner (e.g. a `User`
 and a `Customer` Devise model) you may want to mount Doorkeeper — and this engine
-— more than once, each under its own namespace:
+— more than once, each under its own namespace. Since
+[#320](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/320)
+this is supported out of the box: pass the enclosing scope's name to
+`use_doorkeeper_openid_connect` via `as:`:
 
 ```ruby
 # config/routes.rb
 Rails.application.routes.draw do
   scope :users, as: :users do
     use_doorkeeper { controllers authorizations: "users/authorizations" }
-    use_doorkeeper_openid_connect
+    use_doorkeeper_openid_connect as: :users
   end
 
   scope :customers, as: :customers do
     use_doorkeeper { controllers authorizations: "customers/authorizations" }
-    use_doorkeeper_openid_connect
+    use_doorkeeper_openid_connect as: :customers
   end
 end
 ```
 
-Most of the request flow is model-agnostic: the `resource_owner_authenticator`
+Rails already prefixes the route *helpers* of a named scope automatically
+(`users_oauth_authorization_url`, `customers_oauth_token_url`, …). The `as:`
+option — which must match the enclosing scope's `as:` — additionally tells the
+**discovery controller** which prefix to use when it resolves those helpers, so
+each mount's `/.well-known/openid-configuration` advertises its own endpoints
+(`/users/oauth/authorize`, `/customers/oauth/authorize`, …) instead of every
+discovery document pointing at the first mount's routes. A single un-scoped
+`use_doorkeeper_openid_connect` is unaffected — omitting `as:` preserves the
+plain `oauth_*` helpers.
+
+The rest of the request flow is model-agnostic: the `resource_owner_authenticator`
 block can dispatch on whichever owner is signed in (`current_user ||
 current_customer`), and claims / userinfo / ID token generation follow from
 whatever it returns.
 
-The one piece that needs attention is the **discovery document**.
+> [!Note]
+> All mounts share the same `issuer` by default. If each namespace should be a
+> distinct OpenID Provider, configure [`issuer`](Configuration) with a callable —
+> it can receive the request (e.g.
+> `issuer ->(resource_owner, application, request) { ... }`) and derive the
+> issuer from the request path.
+
+### Older versions (before [#320](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/320))
+
+On versions without first-class support, the discovery document is the one piece
+that needs attention:
 [`DiscoveryController#provider_response`](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/blob/master/app/controllers/doorkeeper/openid_connect/discovery_controller.rb)
-builds the published endpoints by calling named route helpers
+builds the published endpoints by calling the un-prefixed route helpers
 (`oauth_authorization_url`, `oauth_token_url`, …) directly. The
 [`discovery_url_options`](Configuration) setting (added in [#126](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/issues/126)) lets you
 override the `host` / `protocol` / `port` of those URLs, but not *which* named
 helper is resolved — so under multiple mounts every namespace's discovery
-document would point at the same set of endpoints.
+document points at the same set of endpoints.
 
-The idiomatic fix is to subclass the discovery controller per namespace and
+The workaround is to subclass the discovery controller per namespace and
 re-point the helper calls at that namespace's routes:
 
 ```ruby
@@ -135,6 +158,5 @@ then advertises the endpoints for its own namespace.
 
 > [!Note]
 > See [#192](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/issues/192)
-> for the original discussion. First-class multi-mount support is not provided
-> out of the box; the per-namespace controller override above is the supported
-> extension pattern for now.
+> for the original discussion; first-class support was added in
+> [#320](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/320).
