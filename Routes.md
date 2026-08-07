@@ -27,6 +27,16 @@ When [Dynamic Client Registration](Dynamic-Client-Registration) is enabled
 POST  /oauth/registration
 ```
 
+> [!Note]
+> On Doorkeeper 6.0+, `GET /.well-known/oauth-authorization-server` is answered by
+> Doorkeeper's own RFC 8414 metadata route ([doorkeeper#1838](https://github.com/doorkeeper-gem/doorkeeper/pull/1838)),
+> which takes precedence over the one this gem mounts at the same path. Since
+> [#353](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/353) the gem
+> injects its OpenID Connect metadata (`jwks_uri`, `userinfo_endpoint`, signing
+> algorithms, claims, …) into that document through Doorkeeper's `custom_metadata`
+> seam, so the response stays consistent with `/.well-known/openid-configuration`.
+> On Doorkeeper < 6.0 the gem's own route serves the path, as before.
+
 With the exception of the hard-coded `/.well-known` paths (see [RFC 5785](https://tools.ietf.org/html/rfc5785)) you can customize routes in the same way as with Doorkeeper, please refer to [this page on their wiki](https://github.com/doorkeeper-gem/doorkeeper/wiki/Customizing-routes#version--05-1).
 
 ## Customizing the `jwks_uri` path in the discovery document
