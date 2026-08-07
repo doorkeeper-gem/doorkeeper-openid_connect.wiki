@@ -16,17 +16,18 @@ This exposes a `POST /oauth/registration` endpoint where OAuth clients can regis
 
 ## Supported parameters
 
-The registration endpoint currently accepts the following [RFC 7591 §2](https://www.rfc-editor.org/rfc/rfc7591#section-2) parameters:
+The registration endpoint currently accepts the following client metadata parameters, from [RFC 7591 §2](https://www.rfc-editor.org/rfc/rfc7591#section-2) and [OpenID Connect RP-Initiated Logout 1.0 §2](https://openid.net/specs/openid-connect-rpinitiated-1_0.html#ClientMetadata):
 
 | Parameter | Description |
 | --- | --- |
 | `client_name` | Human-readable name of the client |
 | `redirect_uris` | Array of redirection URIs |
 | `scope` | Space-delimited list of requested scopes |
-| `token_endpoint_auth_method` | Requested authentication method. Defaults to `client_secret_basic`. `none` is always allowed (and registers a public client); other allowed values depend on the host application's Doorkeeper `client_credentials_methods` configuration. Unsupported values are rejected with `invalid_client_metadata`. |
+| `token_endpoint_auth_method` | Requested authentication method. Defaults to `client_secret_basic`. `none` is always allowed (and registers a public client); other allowed values come from Doorkeeper's client authentication methods registry on Doorkeeper 6.0+ ([doorkeeper#1840](https://github.com/doorkeeper-gem/doorkeeper/pull/1840)), or from the legacy `client_credentials_methods` configuration on older versions. Unsupported values are rejected with `invalid_client_metadata`. |
 | `application_type` | Client type: `web` (default) or `native`, per [OpenID Connect Discovery 1.0](https://openid.net/specs/openid-connect-discovery-1_0.html). Unsupported values are rejected with `invalid_client_metadata`. |
-| `response_types` | Array of OAuth 2.0 response types the client will use (e.g. `["code"]`). Must be a subset of the server's supported response types. Defaults to the server's full set when omitted. |
-| `grant_types` | Array of OAuth 2.0 grant types the client will use (e.g. `["authorization_code"]`). Must be a subset of the server's supported grant types. Defaults to the server's full set when omitted. |
+| `response_types` | Array of OAuth 2.0 response types the client will use. Must be a subset of the server's supported response types. Since 2.0, defaults to `["code"]` when omitted, per [RFC 7591 §2](https://www.rfc-editor.org/rfc/rfc7591#section-2) (older versions defaulted to the server's full set). |
+| `grant_types` | Array of OAuth 2.0 grant types the client will use. Must be a subset of the server's supported grant types. Since 2.0, defaults to `["authorization_code"]` when omitted, per [RFC 7591 §2](https://www.rfc-editor.org/rfc/rfc7591#section-2) (older versions defaulted to the server's full set). |
+| `post_logout_redirect_uris` | Array of post-logout redirection URIs for [RP-Initiated Logout](https://openid.net/specs/openid-connect-rpinitiated-1_0.html#ClientMetadata) (2.0+). Accepted only when the `oauth_applications` table has the `post_logout_redirect_uris` column (see the [migration guide](Migration-from-Old-Versions#from-110x-to-20x)) and echoed back in the response; the URIs are validated by the same rules as `redirect_uri`, and invalid values are rejected with `invalid_client_metadata`. |
 
 When `token_endpoint_auth_method` is set to `none`, the client is registered as **public** (i.e. `confidential: false`). For all other values — or when the parameter is omitted — the client is registered as **confidential**, matching the RFC 7591 default of `client_secret_basic`.
 
