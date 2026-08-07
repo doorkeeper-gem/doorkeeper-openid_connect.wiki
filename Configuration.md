@@ -41,6 +41,11 @@ The following settings are required in `config/initializers/doorkeeper_openid_co
     ```
 
   - For backward compatibility, blocks with arity 0, 1, or 2 are also accepted. An arity-1 block receives `request` from the discovery endpoint and `resource_owner` from the ID token context, while an arity-2 block always receives `resource_owner` and `application`.
+
+  > [!Note]
+  > **doorkeeper-openid_connect >= 2.0 with Doorkeeper >= 6.0:** if Doorkeeper itself is configured with an `issuer` (a top-level option added for RFC 8414 Authorization Server Metadata in [doorkeeper#1838](https://github.com/doorkeeper-gem/doorkeeper/pull/1838)), you can omit this setting — the Doorkeeper-level value is used as a fallback, since both identify the same authorization server. When both are configured, the OpenID Connect `issuer` takes precedence, and a warning is emitted at boot if the two values diverge.
+  >
+  > On doorkeeper-openid_connect 1.x, or on Doorkeeper versions without an `issuer` option, this setting remains required.
 - `subject`
   - Identifier for the resource owner (i.e. the authenticated user). A locally unique and never reassigned identifier within the issuer for the end-user, which is intended to be consumed by the client. The value is a case-sensitive string and must not exceed 255 ASCII characters in length.
   - The database ID of the user is an acceptable choice if you don't mind leaking that information.
