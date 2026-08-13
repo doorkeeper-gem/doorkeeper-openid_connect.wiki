@@ -153,6 +153,7 @@ The following settings are optional:
   - The URL that the user is redirected to after ending the session on the client.
   - Used by implementations like https://github.com/IdentityModel/oidc-client-js.
   - The block is executed in the controller's scope, so you have access to your route helpers.
+  - This setting only advertises the URL in the discovery document — the endpoint itself is implemented by your application. See [RP-Initiated Logout](RP-Initiated-Logout) for the full flow.
 
 - `discovery_url_options`
   - The URL options for every available endpoint to use when generating the endpoint URL in the discovery response. Available endpoints: `authorization`, `token`, `revocation`, `introspection`, `userinfo`, `jwks`, `dynamic_client_registration`.
@@ -194,5 +195,6 @@ The following settings are optional:
 - [Claims](Claims)
 - [Routes](Routes)
 - [Nonces](Nonces)
+- [RP-Initiated Logout](RP-Initiated-Logout)
 - [Internationalization (I18n)](I18n)
 - [Dynamic Client Registration](Dynamic-Client-Registration)

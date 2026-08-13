@@ -15,6 +15,7 @@ For installation instructions and an overview of supported features, see the [RE
 - [[Claims]] — Defining custom and standard claims, `acr` / `amr`
 - [[Routes]] — Mounted routes, customizing `jwks_uri`, multiple mounts
 - [[Nonces]] — Passing the `nonce` parameter through the authorization view
+- [[RP-Initiated Logout]] — Advertising the end-session endpoint and validating post-logout redirects
 - [[Dynamic Client Registration]] — Enabling and authorizing the registration endpoint
 - [[I18n]] — Overriding error messages and scope descriptions
 
