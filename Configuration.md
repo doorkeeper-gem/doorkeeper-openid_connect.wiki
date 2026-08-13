@@ -5,7 +5,7 @@ Make sure you've [configured Doorkeeper](https://github.com/doorkeeper-gem/doork
 Verify your settings in `config/initializers/doorkeeper.rb`:
 
 - `resource_owner_authenticator`
-  - This callback needs to returns a falsey value if the current user can't be determined:
+  - This callback needs to return a falsey value if the current user can't be determined:
 
     ```ruby
     resource_owner_authenticator do
