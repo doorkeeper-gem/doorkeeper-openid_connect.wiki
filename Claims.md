@@ -28,7 +28,7 @@ end
 
 Each claim block will be passed:
 
-- the `resource_owner`, which is the return value of `resource_owner_authenticator` in your initializer
+- the `resource_owner`, which is the return value of the [`resource_owner_from_access_token`](Configuration) callback for the access token being used — note that it can be `nil`, e.g. for a `client_credentials` token or when the owner was deleted after the token was issued
 - the `scopes` granted by the access token, which is an instance of `Doorkeeper::OAuth::Scopes`
 - the `access_token` itself, which is an instance of `Doorkeeper::AccessToken`
 
@@ -76,3 +76,10 @@ Two defaults are worth calling out because they bite silently:
 - **`scope: :openid`** — without it, non-standard claims fall back to the `profile` scope and disappear for clients that only requested `openid`.
 
 Claim names you declare here are automatically advertised under `claims_supported` in the discovery document. The list of advertised `acr` values (`acr_values_supported`) is not currently generated.
+
+## Notes and edge cases
+
+- **Registered claims cannot be overridden.** The ID Token merges `iss`, `sub`, `aud`, `exp`, `iat`, `nonce` and `auth_time` *after* the custom claims, and the UserInfo response merges `sub` last — so a custom `claim :sub` (or `claim :auth_time`, …) is silently ignored in those responses. Top-level claims without a registered meaning, such as `acr` / `amr` above, are unaffected.
+- **Blank values are dropped.** A claim whose block returns `nil` or an empty string is omitted from the response. If a REQUIRED ID Token claim (`iss`, `sub`, `aud`, `exp`, `iat`) resolves to blank, the gem raises `Errors::MissingRequiredClaim` instead of emitting a non-conformant token (OIDC Core 1.0 §2).
+- **`claims_supported` is advertised unconditionally** — the discovery document lists every declared claim name regardless of its `scope:` and `response:` options.
+- `claim` is an alias for `normal_claim` — the generated initializer template uses the latter; both are equivalent.
