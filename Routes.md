@@ -20,23 +20,14 @@ GET   /.well-known/oauth-authorization-server
 GET   /.well-known/webfinger
 ```
 
-When [Dynamic Client Registration](Dynamic-Client-Registration) is enabled
-(`dynamic_client_registration true`), one additional route is mounted:
+When [Dynamic Client Registration](Dynamic-Client-Registration) is enabled (`dynamic_client_registration true`), one additional route is mounted:
 
 ```
 POST  /oauth/registration
 ```
 
 > [!Note]
-> On Doorkeeper 6.0+, `GET /.well-known/oauth-authorization-server` is answered by
-> Doorkeeper's own RFC 8414 metadata route ([doorkeeper#1838](https://github.com/doorkeeper-gem/doorkeeper/pull/1838)),
-> which takes precedence over the one this gem mounts at the same path. Since
-> [#353](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/353)
-> (doorkeeper-openid_connect >= 2.0) the gem injects its OpenID Connect
-> metadata (`jwks_uri`, `userinfo_endpoint`, signing
-> algorithms, claims, …) into that document through Doorkeeper's `custom_metadata`
-> seam, so the response stays consistent with `/.well-known/openid-configuration`.
-> On Doorkeeper < 6.0 the gem's own route serves the path, as before.
+> On Doorkeeper 6.0+, `GET /.well-known/oauth-authorization-server` is answered by Doorkeeper's own RFC 8414 metadata route ([doorkeeper#1838](https://github.com/doorkeeper-gem/doorkeeper/pull/1838)), which takes precedence over the one this gem mounts at the same path. Since [#353](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/353) (doorkeeper-openid_connect >= 2.0) the gem injects its OpenID Connect metadata (`jwks_uri`, `userinfo_endpoint`, signing algorithms, claims, …) into that document through Doorkeeper's `custom_metadata` seam, so the response stays consistent with `/.well-known/openid-configuration`. On Doorkeeper < 6.0 the gem's own route serves the path, as before.
 
 With the exception of the hard-coded `/.well-known` paths (see [RFC 5785](https://tools.ietf.org/html/rfc5785)) you can customize routes in the same way as with Doorkeeper, please refer to [this page on their wiki](https://github.com/doorkeeper-gem/doorkeeper/wiki/Customizing-routes#version--05-1).
 
@@ -66,13 +57,7 @@ After this, `.well-known/openid-configuration` returns `"jwks_uri": "https://exa
 
 ## Mounting under multiple namespaces (multiple resource owner models)
 
-If your app authenticates more than one kind of resource owner (e.g. a `User`
-and a `Customer` Devise model) you may want to mount Doorkeeper — and this engine
-— more than once, each under its own namespace. Since
-[#320](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/320)
-(doorkeeper-openid_connect >= 2.0) this is supported out of the box: pass the
-enclosing scope's name to
-`use_doorkeeper_openid_connect` via `as:`:
+If your app authenticates more than one kind of resource owner (e.g. a `User` and a `Customer` Devise model) you may want to mount Doorkeeper — and this engine — more than once, each under its own namespace. Since [#320](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/320) (doorkeeper-openid_connect >= 2.0) this is supported out of the box: pass the enclosing scope's name to `use_doorkeeper_openid_connect` via `as:`:
 
 ```ruby
 # config/routes.rb
@@ -89,42 +74,18 @@ Rails.application.routes.draw do
 end
 ```
 
-Rails already prefixes the route *helpers* of a named scope automatically
-(`users_oauth_authorization_url`, `customers_oauth_token_url`, …). The `as:`
-option — which must match the enclosing scope's `as:` — additionally tells the
-**discovery controller** which prefix to use when it resolves those helpers, so
-each mount's `/.well-known/openid-configuration` advertises its own endpoints
-(`/users/oauth/authorize`, `/customers/oauth/authorize`, …) instead of every
-discovery document pointing at the first mount's routes. A single un-scoped
-`use_doorkeeper_openid_connect` is unaffected — omitting `as:` preserves the
-plain `oauth_*` helpers.
+Rails already prefixes the route *helpers* of a named scope automatically (`users_oauth_authorization_url`, `customers_oauth_token_url`, …). The `as:` option — which must match the enclosing scope's `as:` — additionally tells the **discovery controller** which prefix to use when it resolves those helpers, so each mount's `/.well-known/openid-configuration` advertises its own endpoints (`/users/oauth/authorize`, `/customers/oauth/authorize`, …) instead of every discovery document pointing at the first mount's routes. A single un-scoped `use_doorkeeper_openid_connect` is unaffected — omitting `as:` preserves the plain `oauth_*` helpers.
 
-The rest of the request flow is model-agnostic: the `resource_owner_authenticator`
-block can dispatch on whichever owner is signed in (`current_user ||
-current_customer`), and claims / userinfo / ID token generation follow from
-whatever it returns.
+The rest of the request flow is model-agnostic: the `resource_owner_authenticator` block can dispatch on whichever owner is signed in (`current_user || current_customer`), and claims / userinfo / ID token generation follow from whatever it returns.
 
 > [!Note]
-> All mounts share the same `issuer` by default. If each namespace should be a
-> distinct OpenID Provider, configure [`issuer`](Configuration) with a callable —
-> it can receive the request (e.g.
-> `issuer ->(resource_owner, application, request) { ... }`) and derive the
-> issuer from the request path.
+> All mounts share the same `issuer` by default. If each namespace should be a distinct OpenID Provider, configure [`issuer`](Configuration) with a callable — it can receive the request (e.g. `issuer ->(resource_owner, application, request) { ... }`) and derive the issuer from the request path.
 
 ### Older versions (before [#320](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/320))
 
-On versions without first-class support, the discovery document is the one piece
-that needs attention:
-[`DiscoveryController#provider_response`](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/blob/master/app/controllers/doorkeeper/openid_connect/discovery_controller.rb)
-builds the published endpoints by calling the un-prefixed route helpers
-(`oauth_authorization_url`, `oauth_token_url`, …) directly. The
-[`discovery_url_options`](Configuration) setting (added in [#126](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/issues/126)) lets you
-override the `host` / `protocol` / `port` of those URLs, but not *which* named
-helper is resolved — so under multiple mounts every namespace's discovery
-document points at the same set of endpoints.
+On versions without first-class support, the discovery document is the one piece that needs attention: [`DiscoveryController#provider_response`](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/blob/master/app/controllers/doorkeeper/openid_connect/discovery_controller.rb) builds the published endpoints by calling the un-prefixed route helpers (`oauth_authorization_url`, `oauth_token_url`, …) directly. The [`discovery_url_options`](Configuration) setting (added in [#126](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/issues/126)) lets you override the `host` / `protocol` / `port` of those URLs, but not *which* named helper is resolved — so under multiple mounts every namespace's discovery document points at the same set of endpoints.
 
-The workaround is to subclass the discovery controller per namespace and
-re-point the helper calls at that namespace's routes:
+The workaround is to subclass the discovery controller per namespace and re-point the helper calls at that namespace's routes:
 
 ```ruby
 # app/controllers/users/discovery_controller.rb
@@ -165,10 +126,7 @@ get "/.well-known/openid-configuration",
     to: "users/discovery#provider", as: :users_openid_connect_config
 ```
 
-Repeat for the `customers` namespace. Each `.well-known/openid-configuration`
-then advertises the endpoints for its own namespace.
+Repeat for the `customers` namespace. Each `.well-known/openid-configuration` then advertises the endpoints for its own namespace.
 
 > [!Note]
-> See [#192](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/issues/192)
-> for the original discussion; first-class support was added in
-> [#320](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/320).
+> See [#192](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/issues/192) for the original discussion; first-class support was added in [#320](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/320).

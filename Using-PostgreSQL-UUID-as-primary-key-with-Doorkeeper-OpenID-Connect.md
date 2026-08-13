@@ -11,6 +11,4 @@ To enable UUID for OpenID Connect, simply adjust the generated migration:
      end
 ```
 
-Leave the generated `add_foreign_key(:oauth_openid_requests, :oauth_access_grants, ...)`
-call as-is — the `type: :uuid` on the reference already makes `access_grant_id` a
-UUID column that matches the `oauth_access_grants` primary key.
+Leave the generated `add_foreign_key(:oauth_openid_requests, :oauth_access_grants, ...)` call as-is — the `type: :uuid` on the reference already makes `access_grant_id` a UUID column that matches the `oauth_access_grants` primary key.

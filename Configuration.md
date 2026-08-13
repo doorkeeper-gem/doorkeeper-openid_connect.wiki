@@ -147,8 +147,7 @@ The following settings are optional:
 - `protocol`
   - The protocol to use when generating URIs for the discovery endpoints.
   - The default is `https` for production, and `http` for all other environments
-  - Note that the OIDC specification mandates HTTPS, so you shouldn't change this
-    for production environments unless you have a really good reason!
+  - Note that the OIDC specification mandates HTTPS, so you shouldn't change this for production environments unless you have a really good reason!
 
 - `end_session_endpoint`
   - The URL that the user is redirected to after ending the session on the client.
@@ -156,19 +155,10 @@ The following settings are optional:
   - The block is executed in the controller's scope, so you have access to your route helpers.
 
 - `discovery_url_options`
-  - The URL options for every available endpoint to use when generating the endpoint URL in the
-    discovery response. Available endpoints: `authorization`, `token`, `revocation`,
-    `introspection`, `userinfo`, `jwks`, `dynamic_client_registration`.
-  - This option requires option keys with an available endpoint and
-    [URL options](https://api.rubyonrails.org/v6.0.3.3/classes/ActionDispatch/Routing/UrlFor.html#method-i-url_for)
-    as value.
+  - The URL options for every available endpoint to use when generating the endpoint URL in the discovery response. Available endpoints: `authorization`, `token`, `revocation`, `introspection`, `userinfo`, `jwks`, `dynamic_client_registration`.
+  - This option requires option keys with an available endpoint and [URL options](https://api.rubyonrails.org/v6.0.3.3/classes/ActionDispatch/Routing/UrlFor.html#method-i-url_for) as value.
   - The default is to use the request host, just like all the other URLs in the discovery response.
-  - This is useful when you want endpoints to use a different URL than other requests.
-    For example, if your Doorkeeper server is behind a firewall with other servers, you might want
-    other servers to use an "internal" URL to communicate with Doorkeeper, but you want to present
-    an "external" URL to end-users for authentication requests. Note that this setting does not
-    actually change the URL that your Doorkeeper server responds on - that is outside the scope of
-    Doorkeeper.
+  - This is useful when you want endpoints to use a different URL than other requests. For example, if your Doorkeeper server is behind a firewall with other servers, you might want other servers to use an "internal" URL to communicate with Doorkeeper, but you want to present an "external" URL to end-users for authentication requests. Note that this setting does not actually change the URL that your Doorkeeper server responds on - that is outside the scope of Doorkeeper.
 
     ```ruby
     # config/initializers/doorkeeper_openid_connect.rb
