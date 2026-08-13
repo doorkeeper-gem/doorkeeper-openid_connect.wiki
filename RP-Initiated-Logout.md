@@ -22,7 +22,7 @@ Per [RP-Initiated Logout 1.0 §3](https://openid.net/specs/openid-connect-rpinit
 
 ```sh
 rails generate doorkeeper:openid_connect:add_post_logout_redirect_uris
-rake db:migrate
+rails db:migrate
 ```
 
 On `Doorkeeper::Application` this provides:

@@ -74,7 +74,7 @@ Please also check the [CHANGELOG.md](https://github.com/doorkeeper-gem/doorkeepe
 
   ```sh
   rails generate doorkeeper:openid_connect:add_post_logout_redirect_uris
-  rake db:migrate
+  rails db:migrate
   ```
 
 - **Doorkeeper 6.0 is now allowed** ([#334](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/334))
