@@ -200,3 +200,4 @@ The following settings are optional:
 - [RP-Initiated Logout](RP-Initiated-Logout)
 - [Internationalization (I18n)](I18n)
 - [Dynamic Client Registration](Dynamic-Client-Registration)
+- [Troubleshooting](Troubleshooting)

@@ -19,6 +19,7 @@ For installation instructions and an overview of supported features, see the [RE
 - [[RP-Initiated Logout]] — Advertising the end-session endpoint and validating post-logout redirects
 - [[Dynamic Client Registration]] — Enabling and authorizing the registration endpoint
 - [[I18n]] — Overriding error messages and scope descriptions
+- [[Troubleshooting]] — Symptoms, causes and fixes for common integration pitfalls
 
 ## Guides
 
