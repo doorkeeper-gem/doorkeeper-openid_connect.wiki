@@ -31,8 +31,9 @@ POST  /oauth/registration
 > On Doorkeeper 6.0+, `GET /.well-known/oauth-authorization-server` is answered by
 > Doorkeeper's own RFC 8414 metadata route ([doorkeeper#1838](https://github.com/doorkeeper-gem/doorkeeper/pull/1838)),
 > which takes precedence over the one this gem mounts at the same path. Since
-> [#353](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/353) the gem
-> injects its OpenID Connect metadata (`jwks_uri`, `userinfo_endpoint`, signing
+> [#353](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/353)
+> (doorkeeper-openid_connect >= 2.0) the gem injects its OpenID Connect
+> metadata (`jwks_uri`, `userinfo_endpoint`, signing
 > algorithms, claims, …) into that document through Doorkeeper's `custom_metadata`
 > seam, so the response stays consistent with `/.well-known/openid-configuration`.
 > On Doorkeeper < 6.0 the gem's own route serves the path, as before.
@@ -69,7 +70,8 @@ If your app authenticates more than one kind of resource owner (e.g. a `User`
 and a `Customer` Devise model) you may want to mount Doorkeeper — and this engine
 — more than once, each under its own namespace. Since
 [#320](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/320)
-this is supported out of the box: pass the enclosing scope's name to
+(doorkeeper-openid_connect >= 2.0) this is supported out of the box: pass the
+enclosing scope's name to
 `use_doorkeeper_openid_connect` via `as:`:
 
 ```ruby
