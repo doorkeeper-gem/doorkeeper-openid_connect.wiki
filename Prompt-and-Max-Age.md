@@ -19,7 +19,7 @@ Both are handled on the authorization endpoint (`GET /oauth/authorize`) when the
 
 ### `reauthenticate_resource_owner`
 
-The block is executed in the controller's scope and receives the resource owner and a `return_to` URL — the original authorization URL with the just-handled `prompt` value removed, so that finishing the login doesn't trigger reauthentication again:
+The block is executed in the controller's scope and receives the resource owner and a `return_to` URL — a path-relative URL rebuilding the original authorization request (request path plus query string, not an absolute URL) with the just-handled `prompt` value removed, so that finishing the login doesn't trigger reauthentication again:
 
 ```ruby
 # config/initializers/doorkeeper_openid_connect.rb
@@ -74,6 +74,7 @@ end
 
 Details worth knowing:
 
+- `max_age` is evaluated *before* `prompt` handling — so e.g. `prompt=consent` with a stale authentication triggers reauthentication first, and the consent re-render happens on the follow-up request after login.
 - `max_age=0` is treated as a floor of one second (clock-skew allowance), i.e. it effectively demands a just-now authentication.
 - A malformed, non-scalar `max_age` (e.g. `max_age[]=1`) is treated as absent on doorkeeper-openid_connect >= 2.0; older versions raised a 500.
 - [`auth_time_from_access_token`](Configuration) only affects the `auth_time` claim on the ID Token; it is never used for `max_age` enforcement.
