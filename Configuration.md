@@ -70,6 +70,7 @@ The following settings are required in `config/initializers/doorkeeper_openid_co
   - You should not commit the key to your repository, but use an external file (in combination with `File.read`) and/or the [dotenv-rails](https://github.com/bkeepers/dotenv) gem (in combination with `ENV[...]`).
 - `signing_algorithm`
   - The signing algorithm used for the ID token, which defaults to `:rs256`. The list of supported algorithms can be found [here](https://github.com/jwt/ruby-jwt#algorithms-and-usage)
+  - When signing with an HMAC algorithm (`:hs256`, …), the JWKS endpoint omits the symmetric key from its response — publishing an HMAC JWK would expose the shared secret itself (2.0+).
 - `resource_owner_from_access_token`
   - Defines how to translate the Doorkeeper access token to a resource owner model.
 
@@ -190,6 +191,9 @@ The following settings are optional:
     end
     ```
 
+- `dynamic_client_registration` / `authorize_dynamic_client_registration`
+  - Enable (default: disabled) and optionally gate the client registration endpoint — see [Dynamic Client Registration](Dynamic-Client-Registration).
+
 - `id_token_class` / `user_info_class` (2.0+)
   - Escape hatches to replace the objects that build the ID Token and the UserInfo response (`Doorkeeper::OpenidConnect::IdToken` and `Doorkeeper::OpenidConnect::UserInfo` by default). Pass the class name as a string.
   - The class name is resolved lazily at first use — zeitwerk-autoloaded classes in `app/` work — and the resolved class is not memoized, so code reloading in development picks up changes without a server restart.
@@ -204,6 +208,9 @@ The following settings are optional:
       # ...
     end
     ```
+
+- `open_id_request_class`
+  - The model class used to store OpenID requests, `"Doorkeeper::OpenidConnect::Request"` by default.
 
 ## See also
 
