@@ -6,8 +6,17 @@ For installation instructions and an overview of supported features, see the [RE
 
 ## Getting Started
 
-- [[Configuration]] — Configuring the initializer, scopes, claims, routes, nonces, and I18n
+- [[Configuration]] — Configuring the initializer: issuer, subject, signing keys, auth_time, and more
 - [[Migration from Old Versions]] — Upgrade instructions for breaking changes between versions
+
+## Topics
+
+- [[Scopes]] — Enabling the `openid` scope and `offline_access`
+- [[Claims]] — Defining custom and standard claims, `acr` / `amr`
+- [[Routes]] — Mounted routes, customizing `jwks_uri`, multiple mounts
+- [[Nonces]] — Passing the `nonce` parameter through the authorization view
+- [[Dynamic Client Registration]] — Enabling and authorizing the registration endpoint
+- [[I18n]] — Overriding error messages and scope descriptions
 
 ## Guides
 
