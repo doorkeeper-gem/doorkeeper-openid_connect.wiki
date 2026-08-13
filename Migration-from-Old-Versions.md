@@ -62,13 +62,11 @@ Please also check the [CHANGELOG.md](https://github.com/doorkeeper-gem/doorkeepe
 
 ### Other changes to be aware of:
 
-- **`id_token_class` / `user_info_class` resolution is now lazy** ([#337](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/337))
+- **New `id_token_class` / `user_info_class` escape hatches** ([#335](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/335), [#337](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/337))
 
-  Previously, configured classes were constantized and validated inside `Doorkeeper::OpenidConnect.configure`, which ran during initializer load. This broke zeitwerk on Rails 7+ when the configured class was defined in `app/` (a reloadable path). Classes are now resolved at first use, so autoloading works correctly. The resolved class is no longer memoized, which means code reloading in development picks up changes without a server restart.
+  2.0 introduces the `id_token_class` and `user_info_class` options for advanced customization of the ID Token and UserInfo response objects — no released 1.10.x version had them. Configured class names are resolved lazily at first use rather than while the initializer loads, so zeitwerk-autoloaded classes in `app/` work, and the resolved class is not memoized, which means code reloading in development picks up changes without a server restart. The required-methods validation detects both public and private implementations. See [Configuration](Configuration) for the contract.
 
-  The required-methods validation now detects both public and private implementations (previously only public methods were recognized).
-
-  **No action needed** unless you were relying on the eager-resolution timing for a side effect.
+  **No action needed** on upgrade — these are new options.
 
 - **New migration for RP-Initiated Logout `post_logout_redirect_uris`** ([#243](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/243))
 

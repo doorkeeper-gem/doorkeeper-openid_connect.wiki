@@ -49,12 +49,6 @@ end
 
 **Fix**: make the `issuer` block return a value in every context (the arity-3 form receives `request` for discovery), and configure `signing_key`.
 
-## Boot failure with a custom `id_token_class` / `user_info_class` defined in `app/`
-
-**Cause**: on 1.10.x the configured class names are constantized while the initializer loads, which breaks zeitwerk autoloading on Rails 7+ for classes living in reloadable paths.
-
-**Fix**: upgrade to doorkeeper-openid_connect >= 2.0, where the classes are resolved lazily at first use (and picked up again on code reload). On 1.10.x, define the class outside the autoload paths (e.g. `lib/`) and require it explicitly.
-
 ## `/.well-known/oauth-authorization-server` disagrees with `/.well-known/openid-configuration`
 
 **Cause**: on Doorkeeper 6.0+ that path is answered by Doorkeeper's own RFC 8414 metadata route, which shadows the one this gem serves and knows nothing about the OIDC fields.

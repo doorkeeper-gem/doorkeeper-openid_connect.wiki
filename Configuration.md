@@ -190,6 +190,21 @@ The following settings are optional:
     end
     ```
 
+- `id_token_class` / `user_info_class` (2.0+)
+  - Escape hatches to replace the objects that build the ID Token and the UserInfo response (`Doorkeeper::OpenidConnect::IdToken` and `Doorkeeper::OpenidConnect::UserInfo` by default). Pass the class name as a string.
+  - The class name is resolved lazily at first use — zeitwerk-autoloaded classes in `app/` work — and the resolved class is not memoized, so code reloading in development picks up changes without a server restart.
+  - `id_token_class` must implement `as_json`, `as_jws_token`, `issuer` and an `access_token` reader; `user_info_class` must implement `as_json`. Public or private implementations are both accepted.
+
+    ```ruby
+    # config/initializers/doorkeeper_openid_connect.rb
+    Doorkeeper::OpenidConnect.configure do
+      # ...
+      id_token_class "MyIdToken"
+      user_info_class "MyUserInfo"
+      # ...
+    end
+    ```
+
 ## See also
 
 - [Scopes](Scopes)
