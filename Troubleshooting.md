@@ -45,7 +45,7 @@ end
 
 ## 500 with `Doorkeeper::OpenidConnect::Errors::InvalidConfiguration`
 
-**Cause**: `issuer` or `signing_key` resolving to nothing. Since v1.10.0 a blank issuer raises instead of silently advertising an empty `issuer` in the discovery document — the classic trigger is an `issuer` block relying on an argument that is `nil` in the discovery context (see the arity notes in [Configuration](Configuration)).
+**Cause**: `issuer` or `signing_key` resolving to nothing. Since v1.10.1 ([#299](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/299), fixing a regression introduced in v1.10.0) a blank issuer raises instead of silently advertising an empty `issuer` in the discovery document — the classic trigger is an `issuer` block relying on an argument that is `nil` in the discovery context (see the arity notes in [Configuration](Configuration)).
 
 **Fix**: make the `issuer` block return a value in every context (the arity-3 form receives `request` for discovery), and configure `signing_key`.
 
@@ -54,6 +54,12 @@ end
 **Cause**: on Doorkeeper 6.0+ that path is answered by Doorkeeper's own RFC 8414 metadata route, which shadows the one this gem serves and knows nothing about the OIDC fields.
 
 **Fix**: doorkeeper-openid_connect >= 2.0 injects the OpenID Connect metadata into Doorkeeper's document via its `custom_metadata` seam, so the two agree again — see the note in [Routes](Routes).
+
+## Doorkeeper is running in API mode (`api_only`)
+
+**Cause**: Doorkeeper's `api_only` configuration is [not properly supported](https://github.com/doorkeeper-gem/doorkeeper-openid_connect#known-issues) by this gem yet.
+
+**Fix**: run Doorkeeper in standard (non-`api_only`) mode for the OpenID Connect endpoints.
 
 ## See also
 
