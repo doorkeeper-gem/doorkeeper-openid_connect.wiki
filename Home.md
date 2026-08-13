@@ -13,6 +13,7 @@ For installation instructions and an overview of supported features, see the [RE
 
 - [[Scopes]] — Enabling the `openid` scope and `offline_access`
 - [[Claims]] — Defining custom and standard claims, `acr` / `amr`
+- [[Prompt and Max Age]] — Supporting `prompt` and `max_age` with reauthentication and account selection
 - [[Routes]] — Mounted routes, customizing `jwks_uri`, multiple mounts
 - [[Nonces]] — Passing the `nonce` parameter through the authorization view
 - [[RP-Initiated Logout]] — Advertising the end-session endpoint and validating post-logout redirects
