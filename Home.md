@@ -21,4 +21,4 @@ For installation instructions and an overview of supported features, see the [RE
 ## Guides
 
 - [[Enabling Standard Claims and Scopes]]
-- [[Using PostgreSQL UUID as primary key wth Doorkeeper OpenID Connect]]
+- [[Using PostgreSQL UUID as primary key with Doorkeeper OpenID Connect]]
