@@ -55,11 +55,13 @@ end
 
 **Fix**: doorkeeper-openid_connect >= 2.0 injects the OpenID Connect metadata into Doorkeeper's document via its `custom_metadata` seam, so the two agree again — see the note in [Routes](Routes).
 
-## Doorkeeper is running in API mode (`api_only`)
+## `prompt=consent` answers with an empty `200` in API mode (`api_only`)
 
-**Cause**: Doorkeeper's `api_only` configuration is [not properly supported](https://github.com/doorkeeper-gem/doorkeeper-openid_connect#known-issues) by this gem yet.
+**Cause**: on doorkeeper-openid_connect < 2.0 the consent step rendered Doorkeeper's `:new` template directly. Under `api_only` those controllers descend from `ActionController::API`, which carries no template rendering, so the render produced an empty `200 text/plain` and raised nothing — the client is told its authorization request succeeded and receives nothing it can act on.
 
-**Fix**: run Doorkeeper in standard (non-`api_only`) mode for the OpenID Connect endpoints.
+**Fix**: upgrade to doorkeeper-openid_connect >= 2.0, where the consent step answers with the pre-authorization as JSON in API mode, exactly as Doorkeeper's own `AuthorizationsController` presents that step. On older versions, run Doorkeeper in standard (non-`api_only`) mode, or keep relying parties from sending `prompt=consent`.
+
+This was the only response this gem rendered as a view: discovery, JWKS, UserInfo and [Dynamic Client Registration](Dynamic-Client-Registration) answer with JSON in both modes. The remaining differences you see under `api_only` come from Doorkeeper itself answering with JSON instead of redirects and rendered forms, which is what the mode is for.
 
 ## See also
 

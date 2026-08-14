@@ -12,7 +12,7 @@ Both are handled on the authorization endpoint (`GET /oauth/authorize`) when the
 | --- | --- | --- |
 | `none` | No UI may be shown. Without a signed-in user the request fails with `login_required`; if the consent screen would be shown it fails with `consent_required`. When the user already has an active token for this client covering the requested scopes (a non-strict superset counts), authorization is auto-approved instead of rendering the consent form. | — |
 | `login` | Forces reauthentication of the current user by calling `reauthenticate_resource_owner`. | `reauthenticate_resource_owner` |
-| `consent` | Re-renders the consent screen even when it would normally be skipped (e.g. `skip_authorization` or an existing matching token). | — |
+| `consent` | Re-renders the consent screen even when it would normally be skipped (e.g. `skip_authorization` or an existing matching token). Under Doorkeeper's `api_only` mode the pre-authorization is answered as JSON instead (doorkeeper-openid_connect >= 2.0; older versions answered with an empty `200`, see [Troubleshooting](Troubleshooting)). | — |
 | `select_account` | Triggers account selection by calling `select_account_for_resource_owner`. | `select_account_for_resource_owner` |
 | `create` | Accepted but not supported — treated as a no-op rather than an error. | — |
 | anything else | Rejected with `invalid_request`. | — |
