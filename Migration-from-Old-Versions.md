@@ -77,6 +77,20 @@ Please also check the [CHANGELOG.md](https://github.com/doorkeeper-gem/doorkeepe
   rails db:migrate
   ```
 
+- **Hashed token secrets: the `id_token token` response and `at_hash` are corrected** ([#351](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/351), [#355](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/355))
+
+  With Doorkeeper's `hash_token_secrets` enabled, the stored `token` attribute is a digest of the value the client actually receives. The `id_token token` implicit response returned that digest as its `access_token`, and the ID Token's `at_hash` claim was computed over it — so the client got an access token it could not use, and an `at_hash` that conforming client libraries reject. Both now use the plaintext token, the same way Doorkeeper's own `CodeResponse` / `TokenResponse` do.
+
+  **Who is affected?** Deployments that enable `hash_token_secrets` *and* use `response_type=id_token token`. No action is needed beyond upgrading: nothing stored changes, and clients that worked around the mismatch by skipping `at_hash` validation keep working.
+
+  In the same area, `#issued_token` is now defined on the OpenID Connect authorization responses, so `after_successful_authorization` hooks that read `context.issued_token` no longer raise `NoMethodError` for the `id_token` / `id_token token` response types.
+
+- **The RFC 9207 `iss` authorization response parameter** ([#333](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/333))
+
+  `id_token` / `id_token token` authorization responses — and OpenID Connect error redirects — now carry the `iss` parameter, and the discovery document advertises `authorization_response_iss_parameter_supported`. See the `issuer` notes in [Configuration](Configuration) for when this activates.
+
+  **No action needed** on upgrade. The parameter is emitted only when Doorkeeper itself (6.0+) is configured with an `issuer`, so this is a no-op until you opt in.
+
 - **Doorkeeper 6.0 is now allowed** ([#334](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/334))
 
   The gemspec dependency is now `>= 5.5, < 7.0`. When upgrading Doorkeeper itself to 6.0, note that its `force_pkce` option applies to confidential clients too, and does not exempt response types that never issue an authorization code — with `force_pkce` enabled, OpenID Connect `id_token` / `id_token token` authorization requests are rejected unless they carry a `code_challenge`.
