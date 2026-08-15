@@ -4,7 +4,11 @@ Common integration pitfalls, listed by symptom. Most of them come down to a smal
 
 ## The authorization endpoint crashes, or tokens belong to a nonsense "user"
 
-**Cause**: `resource_owner_authenticator` returning a truthy non-user value. `redirect_to` returns its argument, so a callback that ends with `redirect_to(new_user_session_url)` hands that return value to Doorkeeper as if it were the authenticated user — later surfacing as `NoMethodError` (e.g. `undefined method 'id' for a String`) while building the `sub` claim, or as tokens tied to a bogus resource owner.
+**Cause**: `resource_owner_authenticator` returning a truthy non-user value. `redirect_to` returns its argument, so a callback that ends with `redirect_to(new_user_session_url)` hands that return value on as if it were the authenticated user.
+
+Before v1.10.0, authorization requests carrying `prompt` or `max_age` then crashed with `NoMethodError` (e.g. `undefined method 'id' for a String`) or `ActionController::DoubleRenderError`. The redirect does halt Doorkeeper's `before_action` chain before any code or token is issued — but this gem's prompt / max_age handlers wrap `authenticate_resource_owner!` and run on the leaked value inside that same callback, before the halt takes effect. [#281](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/281) (v1.10.0) normalizes the owner to `nil` whenever the callback has already redirected or rendered, so on current versions the redirect simply wins.
+
+What still bites on every version: returning a truthy non-model value *without* redirecting (a string, say). Nothing halts the chain, so the value reaches token issuance and surfaces as a `NoMethodError` while building the `sub` claim, or as tokens tied to a bogus resource owner.
 
 **Fix**: return a falsey value explicitly after redirecting, as shown in [Configuration](Configuration):
 
