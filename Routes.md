@@ -91,6 +91,15 @@ The workaround is to subclass the discovery controller per namespace and re-poin
 # app/controllers/users/discovery_controller.rb
 module Users
   class DiscoveryController < Doorkeeper::OpenidConnect::DiscoveryController
+    # This override must stay PUBLIC: `provider_response` guards the
+    # introspection endpoint with `respond_to?(:oauth_introspect_url)`, which
+    # only sees public methods. Overriding it in the private section below
+    # doesn't raise — it silently drops `introspection_endpoint` from the
+    # discovery document.
+    def oauth_introspect_url(opts = {})
+      users_oauth_introspect_url(opts)
+    end
+
     private
 
     # Re-point each helper used by `provider_response` at the namespaced route.
@@ -114,19 +123,22 @@ module Users
       users_oauth_discovery_keys_url(opts)
     end
 
-    # ...and `oauth_introspect_url` / `oauth_dynamic_client_registration_url`
-    # if you advertise those.
+    # ...and `oauth_dynamic_client_registration_url` (private is fine for
+    # this one — it is called directly) if you advertise it.
   end
 end
 ```
 
 ```ruby
-# config/routes.rb (inside the `:users` scope)
+# config/routes.rb (inside the `:users` scope, BEFORE `use_doorkeeper_openid_connect`)
 get "/.well-known/openid-configuration",
     to: "users/discovery#provider", as: :users_openid_connect_config
 ```
 
 Repeat for the `customers` namespace. Each `.well-known/openid-configuration` then advertises the endpoints for its own namespace.
+
+> [!Warning]
+> The order inside the scope matters: `use_doorkeeper_openid_connect` draws its own `GET /.well-known/openid-configuration`, and Rails dispatches to the first matching route. Placed after `use_doorkeeper_openid_connect`, your custom route never matches and the stock controller keeps answering — no error, just the un-namespaced document.
 
 > [!Note]
 > See [#192](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/issues/192) for the original discussion; first-class support was added in [#320](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/320).
