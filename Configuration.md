@@ -46,6 +46,11 @@ The following settings are required in `config/initializers/doorkeeper_openid_co
   > **doorkeeper-openid_connect >= 2.0 with Doorkeeper >= 6.0:** if Doorkeeper itself is configured with an `issuer` (a top-level option added for RFC 8414 Authorization Server Metadata in [doorkeeper#1838](https://github.com/doorkeeper-gem/doorkeeper/pull/1838)), you can omit this setting — the Doorkeeper-level value is used as a fallback, since both identify the same authorization server. When both are configured, the OpenID Connect `issuer` takes precedence, and a warning is emitted at boot if the two values diverge.
   >
   > On doorkeeper-openid_connect 1.x, or on Doorkeeper versions without an `issuer` option, this setting remains required.
+
+  > [!Note]
+  > **The Doorkeeper `issuer` also switches on [RFC 9207](https://www.rfc-editor.org/rfc/rfc9207) Authorization Server Issuer Identification** (doorkeeper-openid_connect >= 2.0). While it is configured, `id_token` / `id_token token` authorization responses and OpenID Connect error redirects carry an `iss` parameter, and the discovery document advertises `authorization_response_iss_parameter_supported: true`. The parameter's value is the ID Token's `iss` claim, as RFC 9207 §2 requires. This mirrors the gating of Doorkeeper's own `CodeResponse`, so the authorization code flow and the OpenID Connect flows behave alike.
+  >
+  > When Doorkeeper has no `issuer` — including every Doorkeeper version that predates the option — nothing is emitted and the metadata flag is `false`, so there is no behavior change until you opt in. Because the two settings then describe the same server, a boot-time warning points out any divergence between them.
 - `subject`
   - Identifier for the resource owner (i.e. the authenticated user). A locally unique and never reassigned identifier within the issuer for the end-user, which is intended to be consumed by the client. The value is a case-sensitive string and must not exceed 255 ASCII characters in length.
   - The database ID of the user is an acceptable choice if you don't mind leaking that information.
