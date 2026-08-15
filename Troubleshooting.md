@@ -43,6 +43,16 @@ end
 
 **Fix**: nothing to fix on the server — request the `openid` scope from a flow that has both an authenticated end-user and a client application.
 
+The same tokens are also not valid at the UserInfo endpoint, which is a statement about the End-User: since 2.0 they are answered with [RFC 6750](https://www.rfc-editor.org/rfc/rfc6750#section-3.1)'s `401 invalid_token` rather than the 500 that 1.10.x raised while dereferencing the missing owner.
+
+## The client rejects the ID Token over `at_hash`, or the implicit access token is not accepted
+
+**Cause**: Doorkeeper's `hash_token_secrets` combined with `response_type=id_token token`, on doorkeeper-openid_connect < 2.0. With that strategy the `token` attribute stored in the database is a digest of the value handed to the client, and the OpenID Connect implicit response returned the *stored* value: the client received a digest as its `access_token` (rejected as unknown at every endpoint), and the ID Token's `at_hash` was computed over that digest, so it never matched the hash the client computes from the access token it holds.
+
+**Fix**: upgrade to doorkeeper-openid_connect >= 2.0, where both the response's `access_token` and `at_hash` are derived from the plaintext token ([#351](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/351), [#355](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/355)), matching Doorkeeper's own `CodeResponse` / `TokenResponse`. Nothing stored needs to change. On older versions, the only workarounds are to disable `hash_token_secrets` or to avoid the hybrid response type.
+
+Relatedly, an `after_successful_authorization` hook calling `context.issued_token` raised `NoMethodError` for the `id_token` / `id_token token` response types before 2.0, which defines `#issued_token` on those responses.
+
 ## 500 with `Doorkeeper::OpenidConnect::Errors::InvalidConfiguration`
 
 **Cause**: `issuer` or `signing_key` resolving to nothing. Since v1.10.1 ([#299](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/299), fixing a regression introduced in v1.10.0) a blank issuer raises instead of silently advertising an empty `issuer` in the discovery document — the classic trigger is an `issuer` block relying on an argument that is `nil` in the discovery context (see the arity notes in [Configuration](Configuration)).
