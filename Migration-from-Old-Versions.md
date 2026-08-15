@@ -99,6 +99,53 @@ Please also check the [CHANGELOG.md](https://github.com/doorkeeper-gem/doorkeepe
 
 ### Breaking changes:
 
+- **Arity-2 `issuer` blocks receive different arguments** ([#298](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/issues/298), [#299](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/299))
+
+  In 1.9.0 the discovery endpoint passed `request` as the first argument to a two-argument `issuer` block, while the ID Token path passed `(resource_owner, application)` — the same block received different things depending on who called it. Since 1.10.0 an arity-2 block always receives `(resource_owner, application)`, which are both `nil` in the discovery context.
+
+  **Who is affected?**
+
+  Configurations whose `issuer` block takes exactly two arguments and derives the issuer from the first one, expecting the request:
+
+  ```ruby
+  # Before — the first argument was `request` in the discovery context only
+  issuer do |request, _application|
+    request.base_url
+  end
+  ```
+
+  On 1.10.0 that block returns `nil` for discovery, which was advertised as an empty `issuer` that no longer matched the `iss` claim of issued ID Tokens. Since 1.10.1 the same situation raises `Errors::InvalidConfiguration` instead of publishing a non-conformant document.
+
+  **What to do:**
+
+  Migrate to the arity-3 form, which is explicit about all three contexts:
+
+  ```ruby
+  # After
+  issuer do |_resource_owner, _application, request|
+    request&.base_url || "https://default.example.com"
+  end
+  ```
+
+  Blocks with arity 0 or 1, and plain string values, are unaffected. See [Configuration](Configuration) for the full dispatch rules.
+
+- **Dynamically registered clients are now confidential by default** ([#263](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/263), [GHSA-m6vc-f87m-cc2h](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/security/advisories/GHSA-m6vc-f87m-cc2h))
+
+  In 1.9.0, [Dynamic Client Registration](Dynamic-Client-Registration) created every client as public (`confidential: false`) even while issuing it a `client_secret`. Since 1.10.0 the flag is derived from `token_endpoint_auth_method` per RFC 7591: the default `client_secret_basic` registers a confidential client, `none` registers a public one, and unsupported values are rejected with `invalid_client_metadata`.
+
+  **Who is affected?**
+
+  Anyone who enabled `dynamic_client_registration` on 1.9.0. Two things change:
+
+  - New registrations that omit `token_endpoint_auth_method` now produce confidential clients, which must authenticate at the token endpoint with their `client_secret`. A client that relied on being treated as public has to send its secret, or register with `token_endpoint_auth_method: "none"`.
+  - **Clients registered on 1.9.0 keep their stored `confidential: false`** — the upgrade does not rewrite existing rows. Audit them and flip the ones that were issued a `client_secret`:
+
+    ```ruby
+    Doorkeeper.config.application_model
+              .where(confidential: false)
+              .where.not(secret: [nil, ""])
+    ```
+
 - **`expires_in` removed from pure `id_token` response** ([#254](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/254))
   
   When using the Implicit Flow with `response_type=id_token`, the response body and redirect URI no longer include the `expires_in` parameter.
