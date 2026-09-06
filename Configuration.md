@@ -63,11 +63,17 @@ The following settings are required in `config/initializers/doorkeeper_openid_co
       subject_types_supported [:pairwise]
 
       subject do |resource_owner, application|
+        # `application` can be nil — guard before dereferencing it, see the note below.
+        raise "pairwise subjects require a client application" if application.nil?
+
         Digest::SHA256.hexdigest("#{resource_owner.id}#{URI.parse(application.redirect_uri).host}#{'your_secret_salt'}")
       end
     # ...
     end
     ```
+
+  > [!Note]
+  > The block receives `(resource_owner, application)`, and `application` is **not** guaranteed to be present: a token issued through Doorkeeper's `skip_client_authentication_for_password_grant` has no client application, so the argument is `nil`. The default subject ignores the argument and is unaffected, but a pairwise implementation dereferences it, and an unguarded `application.redirect_uri` raises `NoMethodError`. The ID Token path never reaches the block with a nil application — no ID Token is issued for an application-less token at all, since `aud` would be missing — but the **UserInfo endpoint** has no such precondition and calls the block for any token that resolves to an end user, so that is where the 500 appears. Decide explicitly what such a token should get: raise (as above, refusing to hand out a subject that cannot be scoped to a client), or fall back to a non-pairwise identifier.
 
 - `signing_key`
   - Private key to be used for [JSON Web Signature](https://tools.ietf.org/html/draft-ietf-jose-json-web-signature-31).
