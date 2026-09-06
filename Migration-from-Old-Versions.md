@@ -10,11 +10,11 @@ Please also check the [CHANGELOG.md](https://github.com/doorkeeper-gem/doorkeepe
 
 - **`Doorkeeper::OpenidConnect::IdTokenToken` has been removed** ([#337](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/337), [#338](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/338))
 
-  The hybrid `id_token token` response now builds its token from the configured `id_token_class` (`Doorkeeper::OpenidConnect::IdToken` by default) extended with `HybridIdTokenConcern`, instead of a dedicated `IdTokenToken` subclass. The `IdTokenToken` class no longer exists.
+  The `id_token token` response now builds its token from the configured `id_token_class` (`Doorkeeper::OpenidConnect::IdToken` by default) extended with `AtHashConcern`, instead of a dedicated `IdTokenToken` subclass. The `IdTokenToken` class no longer exists.
 
   **Who is affected?**
 
-  - Code that subclasses `IdTokenToken` — subclass `IdToken` and include `HybridIdTokenConcern` instead:
+  - Code that subclasses `IdTokenToken` — subclass `IdToken` and include `AtHashConcern` instead:
 
     ```ruby
     # Before
@@ -23,11 +23,11 @@ Please also check the [CHANGELOG.md](https://github.com/doorkeeper-gem/doorkeepe
 
     # After
     class MyIdToken < Doorkeeper::OpenidConnect::IdToken
-      include Doorkeeper::OpenidConnect::HybridIdTokenConcern
+      include Doorkeeper::OpenidConnect::AtHashConcern
     end
     ```
 
-  - Code that performs explicit type checks with `is_a?(IdTokenToken)` / `kind_of?(IdTokenToken)`. To detect whether an `IdToken` instance carries hybrid-flow behavior, check for the concern instead:
+  - Code that performs explicit type checks with `is_a?(IdTokenToken)` / `kind_of?(IdTokenToken)`. To detect whether an `IdToken` instance carries the `at_hash` behavior, check for the concern instead:
 
     ```ruby
     # Before
@@ -35,24 +35,95 @@ Please also check the [CHANGELOG.md](https://github.com/doorkeeper-gem/doorkeepe
 
     # After
     token.is_a?(Doorkeeper::OpenidConnect::IdToken) &&
-      token.singleton_class.include?(Doorkeeper::OpenidConnect::HybridIdTokenConcern)
+      token.singleton_class.include?(Doorkeeper::OpenidConnect::AtHashConcern)
     ```
 
   Duck-typed usage is fully unaffected — the token object responds to the same methods and serializes identically on the wire.
 
-- **Custom `id_token_class` must expose an `#access_token` reader** ([#337](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/337))
+- **`HybridIdTokenConcern` has been renamed to `AtHashConcern`** ([#399](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/399))
 
-  The hybrid flow now builds the token object the same way regardless of whether you use the default `IdToken` or a custom `id_token_class`:
+  The old name described `response_type=id_token token` as a hybrid flow, but [OpenID Connect Core 1.0 §3.2](https://openid.net/specs/openid-connect-core-1_0.html#ImplicitFlowAuth) defines that response type under the **Implicit Flow**; the Hybrid Flow response types of [§3.3](https://openid.net/specs/openid-connect-core-1_0.html#HybridFlowAuth) (`code id_token`, `code token`, `code id_token token`) are not implemented by this gem. What the concern actually does is add the `at_hash` claim, which is what the new name says.
 
   ```ruby
-  id_token_model.new(access_token, nonce).extend(HybridIdTokenConcern)
-  ```
+  # Before (2.0.0.beta1)
+  include Doorkeeper::OpenidConnect::HybridIdTokenConcern
 
-  `HybridIdTokenConcern` reads the access token via a public or private `#access_token` reader instead of accessing the `@access_token` instance variable directly. Its presence is validated at first use alongside the other required methods (`as_json`, `as_jws_token`, `issuer`).
+  # After (2.0.0)
+  include Doorkeeper::OpenidConnect::AtHashConcern
+  ```
 
   **Who is affected?**
 
-  Only custom `id_token_class` implementations that do *not* inherit from `Doorkeeper::OpenidConnect::IdToken`. If your class inherits from `IdToken`, the reader is already defined on the base class and no change is needed.
+  Only code written against `2.0.0.beta1`, which is the single release that ever shipped the old constant. It was therefore removed **without an alias** — `Doorkeeper::OpenidConnect::HybridIdTokenConcern` now raises `NameError`. Nothing in 1.10.x or earlier referenced it.
+
+- **`id_token_class` / `user_info_class` must inherit from the base classes** ([#364](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/364), [#344](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/issues/344))
+
+  A configured `id_token_class` must be a subclass of `Doorkeeper::OpenidConnect::IdToken`, and `user_info_class` a subclass of `Doorkeeper::OpenidConnect::UserInfo`. Anything else raises `Doorkeeper::OpenidConnect::Errors::InvalidConfiguration` at first use:
+
+  ```
+  The configured id_token_class (MyIdToken) must inherit from Doorkeeper::OpenidConnect::IdToken
+  ```
+
+  This replaces the duck-typing check of `2.0.0.beta1`, which only verified that the class responded to `as_json`, `as_jws_token`, `issuer` and `access_token`. Method presence proved too weak a guarantee — ActiveSupport defines `as_json` on `Object`, so almost any class passed — while it also said nothing about the security-critical behavior a from-scratch implementation has to reproduce: required-claim enforcement, the merge order that keeps the `claims` configuration block from overriding `sub` / `aud` / `exp`, and nonce and `at_hash` handling. Inheriting carries all of it, so a subclass only overrides what it actually needs.
+
+  **Who is affected?**
+
+  Only code written against `2.0.0.beta1` (no released 1.10.x version had these options). A class that already inherits needs no change; a standalone implementation becomes:
+
+  ```ruby
+  # Before (2.0.0.beta1) — a standalone class satisfying the method list
+  class MyIdToken
+    attr_reader :access_token
+
+    def initialize(access_token, nonce = nil, expires_in = nil)
+      # ... reimplements everything the base class does
+    end
+
+    def as_json(*)
+      # ...
+    end
+
+    def as_jws_token
+      # ...
+    end
+
+    def issuer
+      # ...
+    end
+  end
+
+  # After (2.0.0) — inherit, and override only what differs
+  class MyIdToken < Doorkeeper::OpenidConnect::IdToken
+    def claims
+      super.merge(tenant: access_token.application.tenant_id)
+    end
+  end
+  ```
+
+  This also subsumes the beta1 requirement that a custom `id_token_class` expose an `#access_token` reader ([#337](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/337)) — the base class defines it.
+
+  **New in the same change: `IdToken#select_key`.** Requiring inheritance means the cases that used to justify a from-scratch class need narrower seams instead, and key selection is one of them — replacing `as_jws_token` just to sign with a different key would also detach the `at_hash` digest from the algorithm the token is actually signed with. `select_key` returns an `IdToken::SigningKey` — the key material, its `kid` and its algorithm kept together — and the `at_hash` digest follows the algorithm of the key actually used, as [OIDC Core §3.2.2.10](https://openid.net/specs/openid-connect-core-1_0.html#ImplicitTokenValidation) requires, instead of the globally configured `signing_algorithm`. See [Configuration](Configuration) for the contract and an example.
+
+- **`jws_private_key` and `jws_public_key` have been removed** ([#387](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/387))
+
+  Both were long-deprecated aliases kept alive on the configuration builder: `jws_private_key` was renamed to `signing_key` in v1.2.0 (it forwarded to it while printing a deprecation warning), and `jws_public_key` was found to be unused and deprecated in v1.1.1 (it did nothing at all). Neither method exists any more, so an initializer still calling one raises `NoMethodError` at boot.
+
+  **What to do:**
+
+  ```ruby
+  # Before
+  Doorkeeper::OpenidConnect.configure do
+    jws_private_key File.read("config/keys/private.pem")
+    jws_public_key File.read("config/keys/public.pem")
+  end
+
+  # After
+  Doorkeeper::OpenidConnect.configure do
+    signing_key File.read("config/keys/private.pem")
+    # jws_public_key has no replacement — the public key is derived from
+    # signing_key and published through the JWKS endpoint.
+  end
+  ```
 
 - **Dynamic Client Registration: omitted `response_types` / `grant_types` now default per RFC 7591** ([#350](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/350))
 
@@ -64,7 +135,7 @@ Please also check the [CHANGELOG.md](https://github.com/doorkeeper-gem/doorkeepe
 
 - **New `id_token_class` / `user_info_class` escape hatches** ([#335](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/335), [#337](https://github.com/doorkeeper-gem/doorkeeper-openid_connect/pull/337))
 
-  2.0 introduces the `id_token_class` and `user_info_class` options for advanced customization of the ID Token and UserInfo response objects — no released 1.10.x version had them. Configured class names are resolved lazily at first use rather than while the initializer loads, so zeitwerk-autoloaded classes in `app/` work, and the resolved class is not memoized, which means code reloading in development picks up changes without a server restart. The required-methods validation detects both public and private implementations. See [Configuration](Configuration) for the contract.
+  2.0 introduces the `id_token_class` and `user_info_class` options for advanced customization of the ID Token and UserInfo response objects — no released 1.10.x version had them. Configured class names are resolved lazily at first use rather than while the initializer loads, so zeitwerk-autoloaded classes in `app/` work, and the resolved class is not memoized, which means code reloading in development picks up changes without a server restart (only the validation result is cached, keyed on the resolved class, so a reloaded class is re-validated). The configured class must inherit from `Doorkeeper::OpenidConnect::IdToken` / `UserInfo` — see the breaking change above — and typically overrides only `claims`, `audience` or `select_key`. See [Configuration](Configuration) for the contract.
 
   **No action needed** on upgrade — these are new options.
 
