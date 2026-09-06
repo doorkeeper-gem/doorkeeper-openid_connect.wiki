@@ -86,6 +86,8 @@ The following settings are required in `config/initializers/doorkeeper_openid_co
 > signing_key -> { current_tenant.private_key }
 > signing_algorithm -> { current_tenant.algorithm }
 > ```
+>
+> The callable is invoked without arguments, so whatever it reads has to be ambient — typically a thread-local such as `ActiveSupport::CurrentAttributes` set from a controller filter, which is how a per-request tenant key is usually wired up. That works, but it is indirect: the callable cannot see *which* token is being signed. When the key depends on the access token or the client rather than on the request, override `select_key` on a custom `id_token_class` instead (see `id_token_class` / `user_info_class` below) — it receives the token's context directly, and it keeps the `at_hash` digest bound to the algorithm actually used.
 
 > [!Note]
 > `signing_key` also accepts an array for key rotation. The first entry is the active key used to sign newly issued ID tokens; the remaining entries are still published in the JWKS so clients can validate tokens signed with a retired key during a rotation window. Callable forms returning an array are also supported.
@@ -202,7 +204,7 @@ The following settings are optional:
 - `id_token_class` / `user_info_class` (2.0+)
   - Escape hatches to replace the objects that build the ID Token and the UserInfo response (`Doorkeeper::OpenidConnect::IdToken` and `Doorkeeper::OpenidConnect::UserInfo` by default). Pass the class name as a string.
   - The class name is resolved lazily at first use — zeitwerk-autoloaded classes in `app/` work — and the resolved class is not memoized, so code reloading in development picks up changes without a server restart.
-  - `id_token_class` must implement `as_json`, `as_jws_token`, `issuer` and an `access_token` reader; `user_info_class` must implement `as_json`. Public or private implementations are both accepted.
+  - **The configured class must inherit** from `Doorkeeper::OpenidConnect::IdToken` / `Doorkeeper::OpenidConnect::UserInfo` respectively; anything else raises `Errors::InvalidConfiguration` at first use. The base classes carry the security-critical behavior — required-claim enforcement ([OIDC Core §2](https://openid.net/specs/openid-connect-core-1_0.html#IDToken)), the claim merge order that keeps the `claims` configuration block from overriding `sub` / `aud` / `exp`, and nonce and `at_hash` handling — so a subclass only overrides what it actually needs.
 
     ```ruby
     # config/initializers/doorkeeper_openid_connect.rb
@@ -213,6 +215,45 @@ The following settings are optional:
       # ...
     end
     ```
+
+  - The usual override points are:
+
+    | Method | Class | What it is for |
+    | --- | --- | --- |
+    | `claims` | both | Add or replace claims. Call `super.merge(...)` so the base claims are always present. A key that collides with a registered claim *does* replace it, so keep your keys distinct unless replacing it is what you mean — and on `UserInfo`, leave `sub` out of the merged hash unless replacing the canonical subject identifier is the intent. |
+    | `audience` | `IdToken` | The `aud` claim. It defaults to the client's `uid`; per [OIDC Core §2](https://openid.net/specs/openid-connect-core-1_0.html#IDToken) it may be a string or an array. |
+    | `select_key` | `IdToken` | Which key signs this particular token — see below. |
+
+    ```ruby
+    # app/models/my_id_token.rb
+    class MyIdToken < Doorkeeper::OpenidConnect::IdToken
+      def claims
+        super.merge(tenant: access_token.application.tenant_id)
+      end
+    end
+    ```
+
+  - `select_key` (2.0+) returns the key this token is signed with, as an `IdToken::SigningKey` carrying the keypair, its `kid` and its algorithm together. Overriding it covers per-client keys, key rotation driven by your own schedule, and multi-tenant setups — cases where the key depends on the token being issued rather than on global configuration. The default implementation resolves `signing_key` / `signing_algorithm` once per token.
+
+    ```ruby
+    # app/models/my_id_token.rb
+    class MyIdToken < Doorkeeper::OpenidConnect::IdToken
+      def select_key
+        tenant = access_token.application.tenant
+
+        Doorkeeper::OpenidConnect::IdToken::SigningKey.new(
+          keypair: OpenSSL::PKey::RSA.new(tenant.private_key_pem),
+          kid: tenant.kid,
+          algorithm: tenant.signing_algorithm, # e.g. "RS256"
+        )
+      end
+    end
+    ```
+
+    Two things follow from returning the algorithm alongside the key. The `kid` is written into the ID Token's JOSE header, so clients can pick the right key out of a JWKS; and the `at_hash` digest of the `id_token token` response is derived from *this* algorithm rather than the global `signing_algorithm`, which is what [OIDC Core §3.2.2.10](https://openid.net/specs/openid-connect-core-1_0.html#ImplicitTokenValidation) requires. The method is invoked exactly once per token, so an implementation that reads mutable state cannot make the signature and the `at_hash` disagree.
+
+    > [!Warning]
+    > Keys returned from `select_key` are **not** advertised automatically. The JWKS endpoint publishes what `signing_key` resolves to, so exposing any additional key — through your own JWKS handling, or by making `signing_key` return the full set — is the application's responsibility. Clients cannot validate a signature made with a key they never received.
 
 - `open_id_request_class`
   - The model class used to store OpenID requests, `"Doorkeeper::OpenidConnect::Request"` by default.
