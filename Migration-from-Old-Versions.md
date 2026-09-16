@@ -166,6 +166,12 @@ Please also check the [CHANGELOG.md](https://github.com/doorkeeper-gem/doorkeepe
 
   The gemspec dependency is now `>= 5.5, < 7.0`. When upgrading Doorkeeper itself to 6.0, note that its `force_pkce` option applies to confidential clients too, and does not exempt response types that never issue an authorization code — with `force_pkce` enabled, OpenID Connect `id_token` / `id_token token` authorization requests are rejected unless they carry a `code_challenge`.
 
+- **Dynamic Client Registration: an omitted `scope` now falls back to `default_scopes`** (2.0.0)
+
+  A registration request without `scope` used to persist an empty scope set. Since 2.0.0 the client is registered with the server's `default_scopes` instead, matching what a request for those scopes would have produced.
+
+  **Who is affected?** Deployments that enable `dynamic_client_registration`. Existing registrations are not rewritten on upgrade; review any `oauth_applications` row whose `scopes` is blank and set it to the scopes that client should have.
+
 ## From 1.9.x to 1.10.x
 
 ### Breaking changes:
